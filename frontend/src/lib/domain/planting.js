@@ -198,13 +198,54 @@ export function plantDetailRows(plants, catalog, areaSqFt, options = {}) {
 }
 
 /**
+ * Detail row for a single crop (e.g. in the sowing dialog or sowing note view).
+ * Shows all catalog companions/conflicts and soil depth by default.
+ * @param {string} cropName
+ * @param {PlantInfo[]} catalog
+ * @param {number} [areaSqFt]
+ * @param {{ showSoilDepth?: boolean, allRelations?: boolean }} [options]
+ * @returns {ReturnType<typeof detailRow> | null}
+ */
+export function cropDetailRow(cropName, catalog, areaSqFt = 0, options = {}) {
+  const key = cropKey(cropName);
+  if (!key) return null;
+  const rows = Array.isArray(catalog) ? catalog : [];
+  const plant = rows.find((row) => row && typeof row === 'object' && cropKey(row.name) === key);
+  if (!plant) return null;
+  const showSoilDepth = options.showSoilDepth !== false;
+  const allRelations = options.allRelations !== false;
+  return detailRow(cropName, plant, areaSqFt, new Set(), showSoilDepth, allRelations);
+}
+
+/**
+ * Map of bed id -> areaSqFt from a `/api/beds` list.
+ * @param {unknown} beds
+ * @returns {Map<number, number>}
+ */
+export function bedAreaMap(beds) {
+  /** @type {Map<number, number>} */
+  const areas = new Map();
+  if (!Array.isArray(beds)) return areas;
+  for (const bed of beds) {
+    if (!bed || typeof bed !== 'object' || typeof bed.id !== 'number') continue;
+    const area =
+      typeof bed.areaSqFt === 'number' && Number.isFinite(bed.areaSqFt)
+        ? bed.areaSqFt
+        : (Number(bed.w) || 0) * (Number(bed.h) || 0);
+    if (area > 0) areas.set(bed.id, area);
+  }
+  return areas;
+}
+
+/**
  * @param {string} label
  * @param {PlantInfo | undefined} plant
  * @param {number} areaSqFt
  * @param {Set<string>} present
  * @param {boolean} showSoilDepth
+ * @param {boolean} [allRelations]
  */
-function detailRow(label, plant, areaSqFt, present, showSoilDepth) {
+function detailRow(label, plant, areaSqFt, present, showSoilDepth, allRelations = false) {
   const name = plantCropName(label);
   if (!plant) {
     return {
@@ -239,10 +280,10 @@ function detailRow(label, plant, areaSqFt, present, showSoilDepth) {
   if (plant.trellis) pills.push('Trellis needed');
 
   const companions = (plant.companions || [])
-    .filter((other) => present.has(cropKey(other)))
+    .filter((other) => allRelations || present.has(cropKey(other)))
     .map((other) => plantCropName(other));
   const conflicts = (plant.avoid || [])
-    .filter((other) => present.has(cropKey(other)))
+    .filter((other) => allRelations || present.has(cropKey(other)))
     .map((other) => plantCropName(other));
 
   return {

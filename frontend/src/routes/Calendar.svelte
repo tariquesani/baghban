@@ -10,6 +10,8 @@
   import { listCrops } from '$lib/api/crops.js';
   import { calendarRows, cropMarks, selectionEntries, type BedCrop, type CalendarEntry, type CalendarSelection } from '$lib/domain/calendar.js';
   import { calendarRecord, isEntryKind } from '$lib/domain/entryForm.js';
+  import { plantCatalogFromCrops } from '$lib/domain/plant-catalog.js';
+  import { bedAreaMap } from '$lib/domain/planting.js';
 
   let {
     entryOpen = $bindable(false),
@@ -33,6 +35,7 @@
   let selected = $state<CalendarSelection | null>(null);
   let saved = $state<CalendarEntry[]>([]);
   let catalogue = $state.raw<unknown[]>([]);
+  let bedAreas = $state.raw<Map<number, number>>(new Map());
   let plantings = $state.raw<BedCrop[]>([]);
   let grid = $state<{ showCurrentMonth: () => void } | null>(null);
   let detail = $state<CalendarEntry | null>(null);
@@ -42,6 +45,7 @@
   const entries = $derived(saved);
   const rows = $derived(calendarRows(entries, year, plantings, kind));
   const marks = $derived(cropMarks(catalogue));
+  const plantCatalog = $derived(plantCatalogFromCrops(catalogue));
   const shownSelection = $derived.by(() => {
     if (!selected) return null;
     if (selected.scope === 'day') return selected;
@@ -175,6 +179,7 @@
             }
           }
         }
+        bedAreas = bedAreaMap(beds);
         const loaded: CalendarEntry[] = [];
         for (const row of rows) {
           if (!row || typeof row !== 'object') continue;
@@ -232,6 +237,8 @@
 
   <EntryDialog
     bind:entry={detail}
+    {plantCatalog}
+    {bedAreas}
     onEdit={editEntry}
     onDeleted={forgetEntry}
     onScheduleStopped={reloadEntries}
