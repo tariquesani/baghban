@@ -9,10 +9,13 @@
   import { listCrops } from '$lib/api/crops.js';
   import { readGarden } from '$lib/api/garden.js';
   import BedField from '../beds/BedField.svelte';
+  import CropInfoCard from '../crops/CropInfoCard.svelte';
   import CropMark from '../crops/CropMark.svelte';
   import OfferCareRecipesDialog from '../crops/OfferCareRecipesDialog.svelte';
   import { Button } from '$lib/components/ui/button';
   import { offerableCareRecipes } from '$lib/domain/careRecipe.js';
+  import { plantCatalogFromCrops } from '$lib/domain/plant-catalog.js';
+  import { bedAreaMap, cropDetailRow } from '$lib/domain/planting.js';
   import { Calendar } from '$lib/components/ui/calendar';
   import * as Command from '$lib/components/ui/command';
   import * as Dialog from '$lib/components/ui/dialog';
@@ -111,7 +114,9 @@
   let statusChosen = $state(false);
   let cropEdited = $state(false);
   let cropChoices = $state<{ id: number; name: string; emoji: string; icon: string }[]>([]);
+  let plantCatalog = $state.raw<ReturnType<typeof plantCatalogFromCrops>>([]);
   let bedRows = $state<{ id: number; name: string; plants: string[] }[]>([]);
+  let bedAreas = $state.raw<Map<number, number>>(new Map());
   let bedsLoaded = $state(false);
   let loading = $state(false);
   let busy = $state(false);
@@ -151,6 +156,13 @@
   );
   const chosenCrop = $derived(cropItems.find((item) => item.value === crop));
   const chosenCropRow = $derived(offeredCrops.find((item) => item.name === crop) ?? null);
+  const selectedBedArea = $derived.by(() => {
+    const id = Number(bedId);
+    return Number.isInteger(id) && id > 0 ? (bedAreas.get(id) ?? 0) : 0;
+  });
+  const sowingCropInfo = $derived(
+    recording === 'sowing' && crop ? cropDetailRow(crop, plantCatalog, selectedBedArea) : null,
+  );
   const bedChoices = $derived(sowingBedChoices(bedRows));
   let offerOpen = $state(false);
   let offerRecipes = $state.raw<Array<Record<string, unknown>>>([]);
@@ -384,8 +396,10 @@
       .then(([cropRows, listed, plan]) => {
         if (cancel) return;
         cropChoices = sowingCropChoices(cropRows);
+        plantCatalog = plantCatalogFromCrops(cropRows);
         const planted = plan && typeof plan === 'object' && Array.isArray(plan.beds) ? plan.beds : [];
         bedRows = bedsWithCrops(listed, planted);
+        bedAreas = bedAreaMap(listed);
         bedsLoaded = true;
         loading = false;
       })
@@ -587,6 +601,10 @@
         </Popover.Root>
         {#if fieldError === 'crop'}<Field.Error>{formError}</Field.Error>{/if}
       </Field.Field>
+
+      {#if sowingCropInfo}
+        <CropInfoCard row={sowingCropInfo} />
+      {/if}
 
       <Field.Field data-invalid={fieldError === 'date' || undefined}>
         <Field.Label for="{recording}-date">Date</Field.Label>

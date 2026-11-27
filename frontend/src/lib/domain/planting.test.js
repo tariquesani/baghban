@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   addCropConflicts,
+  bedAreaMap,
+  cropDetailRow,
   estimatedPlantCount,
   plantDetailRows,
   plantingAlerts,
@@ -92,4 +94,31 @@ test('plant detail rows carry meta and counts', () => {
   assert.equal(rows[0].countLabel, '~4 plants');
   assert.deepEqual(rows[0].companions, ['Basil']);
   assert.equal(rows[1].countLabel, '~16 plants (2/sq ft)');
+});
+
+test('crop detail row includes all companions, conflicts, soil depth, and bed count', () => {
+  const row = cropDetailRow('Tomatoes', catalog, 8);
+  assert.ok(row);
+  assert.equal(row.name, 'Tomatoes');
+  assert.ok(row.pills.includes('12" soil'));
+  assert.deepEqual(row.companions, ['Basil']);
+  assert.deepEqual(row.conflicts, ['Corn']);
+  assert.equal(row.countLabel, '~4 plants');
+  assert.equal(row.notes, 'Stake early.');
+
+  const noBed = cropDetailRow('Tomatoes', catalog, 0);
+  assert.ok(noBed);
+  assert.equal(noBed.countLabel, '');
+  assert.equal(cropDetailRow('Unknown', catalog, 8), null);
+});
+
+test('bed area map reads areaSqFt and falls back to w * h', () => {
+  const areas = bedAreaMap([
+    { id: 1, areaSqFt: 32 },
+    { id: 2, w: 4, h: 3 },
+    { id: 3, areaSqFt: 0 },
+  ]);
+  assert.equal(areas.get(1), 32);
+  assert.equal(areas.get(2), 12);
+  assert.equal(areas.has(3), false);
 });

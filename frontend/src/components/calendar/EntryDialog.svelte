@@ -3,18 +3,25 @@
   import { Badge } from '$lib/components/ui/badge';
   import { Button } from '$lib/components/ui/button';
   import * as Dialog from '$lib/components/ui/dialog';
+  import CropInfoCard from '../crops/CropInfoCard.svelte';
   import { deleteCalendarEntry } from '$lib/api/calendar.js';
   import { deactivateCareRule } from '$lib/api/careRules.js';
   import { cropLabel, formatDay, markTitle, storedEntryId, type CalendarEntry } from '$lib/domain/calendar.js';
   import { actionLabel, entryDetail } from '$lib/domain/entryForm.js';
+  import type { plantCatalogFromCrops } from '$lib/domain/plant-catalog.js';
+  import { cropDetailRow } from '$lib/domain/planting.js';
 
   let {
     entry = $bindable(null),
+    plantCatalog = [],
+    bedAreas = new Map<number, number>(),
     onEdit,
     onDeleted,
     onScheduleStopped = () => {},
   }: {
     entry?: CalendarEntry | null;
+    plantCatalog?: ReturnType<typeof plantCatalogFromCrops>;
+    bedAreas?: Map<number, number>;
     onEdit: (entry: CalendarEntry) => void;
     onDeleted: (id: string) => void;
     onScheduleStopped?: () => void;
@@ -49,6 +56,11 @@
       scheduleLive ||
       scheduleStopped,
   );
+  const sowingCropInfo = $derived.by(() => {
+    if (!entry || entry.kind !== 'sowing' || !entry.crop) return null;
+    const areaSqFt = typeof entry.bedId === 'number' ? (bedAreas.get(entry.bedId) ?? 0) : 0;
+    return cropDetailRow(entry.crop, plantCatalog, areaSqFt);
+  });
 
   function closeEntry() {
     confirmOpen = false;
@@ -144,6 +156,9 @@
           </Dialog.Description>
         {/if}
       </Dialog.Header>
+      {#if sowingCropInfo}
+        <CropInfoCard row={sowingCropInfo} />
+      {/if}
       {#if error}
         <p class="text-destructive m-0 text-sm">{error}</p>
       {/if}
