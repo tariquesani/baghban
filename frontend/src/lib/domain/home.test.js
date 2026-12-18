@@ -124,12 +124,12 @@ test('a second sowing in the same bed is another line, closest to harvest first'
     '2026-03-20',
   );
   assert.deepEqual(cards[0].sowings, [
-    { id: 'first', label: '1 Mar · 11 days to harvest' },
-    { id: 'later', label: '10 Mar · 20 days to harvest' },
-    { id: 'emoji', label: '15 Mar · 25 days to harvest' },
+    { id: 'first', label: '1 Mar · in 11d' },
+    { id: 'later', label: '10 Mar · in 20d' },
+    { id: 'emoji', label: '15 Mar · in 25d' },
   ]);
   assert.equal(sowingLine('2026-03-19', '2026-03-20', 1), '19 Mar · ready');
-  assert.equal(sowingLine('2026-03-19', '2026-03-20', 2), '19 Mar · 1 day to harvest');
+  assert.equal(sowingLine('2026-03-19', '2026-03-20', 2), '19 Mar · in 1d');
 });
 
 test('without a done sowing the card has no sowing lines and still counts this year', () => {
@@ -151,10 +151,10 @@ test('a sowing today keeps its own words', () => {
     [entry({ id: 's', date: '2026-11-01', kind: 'sowing' })],
     '2026-11-01',
   );
-  assert.deepEqual(cards[0].sowings, [{ id: 's', label: '1 Nov · Sown today' }]);
+  assert.deepEqual(cards[0].sowings, [{ id: 's', label: '1 Nov · today' }]);
   assert.equal(cards[0].harvest, 'Nothing harvested yet');
-  assert.equal(sowingLine('2026-10-31', '2026-11-01', null), '31 Oct · 1 day');
-  assert.equal(sowingLine('2026-10-14', '2026-11-01', null), '14 Oct · 18 days');
+  assert.equal(sowingLine('2026-10-31', '2026-11-01', null), '31 Oct · 1d');
+  assert.equal(sowingLine('2026-10-14', '2026-11-01', null), '14 Oct · 18d');
 });
 
 test('overdue, today, and the next fortnight split planned entries', () => {
