@@ -7,6 +7,7 @@ import {
   formatWeight,
   growingCards,
   growingFootNote,
+  sowingLine,
   galleryPhotos,
   plantingAreas,
   uniqueCrops,
@@ -92,7 +93,7 @@ test('growing footer counts unique crops and planting areas', () => {
   assert.equal(growingFootNote([cards[0]], '840 g'), '1 crop in 1 planting area, total harvest 840 g');
 });
 
-test('a growing card uses the latest done sowing and this year of harvests', () => {
+test('a growing card uses done sowings since planting and this year of harvests', () => {
   const cards = growingCards(
     [tomato],
     [
@@ -106,12 +107,32 @@ test('a growing card uses the latest done sowing and this year of harvests', () 
     ],
     '2026-11-01',
   );
-  assert.equal(cards[0].days, '146 days');
+  assert.deepEqual(cards[0].sowings, [{ id: 's2', label: '8 Jun · ready' }]);
   assert.equal(cards[0].harvest, '12.0 kg harvested');
-  assert.equal(cards[0].maturity, 'Day 146 of 75');
 });
 
-test('without a done sowing the card skips days and still counts this year', () => {
+test('a second sowing in the same bed is another line, closest to harvest first', () => {
+  const cards = growingCards(
+    [{ ...tomato, createdOn: '2026-03-01', daysToMaturity: 30 }],
+    [
+      entry({ id: 'later', date: '2026-03-10', kind: 'sowing' }),
+      entry({ id: 'first', date: '2026-03-01', kind: 'sowing' }),
+      entry({ id: 'planned', date: '2026-03-05', kind: 'sowing', status: 'planned' }),
+      entry({ id: 'other', date: '2026-03-01', kind: 'sowing', bedId: 9, crop: 'Tomato' }),
+      entry({ id: 'emoji', date: '2026-03-15', kind: 'sowing', crop: '🍅 Tomato' }),
+    ],
+    '2026-03-20',
+  );
+  assert.deepEqual(cards[0].sowings, [
+    { id: 'first', label: '1 Mar · 11 days to harvest' },
+    { id: 'later', label: '10 Mar · 20 days to harvest' },
+    { id: 'emoji', label: '15 Mar · 25 days to harvest' },
+  ]);
+  assert.equal(sowingLine('2026-03-19', '2026-03-20', 1), '19 Mar · ready');
+  assert.equal(sowingLine('2026-03-19', '2026-03-20', 2), '19 Mar · 1 day to harvest');
+});
+
+test('without a done sowing the card has no sowing lines and still counts this year', () => {
   const cards = growingCards(
     [tomato],
     [
@@ -120,9 +141,8 @@ test('without a done sowing the card skips days and still counts this year', () 
     ],
     '2026-11-01',
   );
-  assert.equal(cards[0].days, '');
+  assert.deepEqual(cards[0].sowings, []);
   assert.equal(cards[0].harvest, '4 bunches harvested');
-  assert.equal(cards[0].maturity, '');
 });
 
 test('a sowing today keeps its own words', () => {
@@ -131,9 +151,10 @@ test('a sowing today keeps its own words', () => {
     [entry({ id: 's', date: '2026-11-01', kind: 'sowing' })],
     '2026-11-01',
   );
-  assert.equal(cards[0].days, 'Sown today');
+  assert.deepEqual(cards[0].sowings, [{ id: 's', label: '1 Nov · Sown today' }]);
   assert.equal(cards[0].harvest, 'Nothing harvested yet');
-  assert.equal(cards[0].maturity, '');
+  assert.equal(sowingLine('2026-10-31', '2026-11-01', null), '31 Oct · 1 day');
+  assert.equal(sowingLine('2026-10-14', '2026-11-01', null), '14 Oct · 18 days');
 });
 
 test('overdue, today, and the next fortnight split planned entries', () => {

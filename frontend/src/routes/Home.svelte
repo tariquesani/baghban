@@ -4,6 +4,7 @@
   import CropMark from '../components/crops/CropMark.svelte';
   import ComingUp from '../components/home/ComingUp.svelte';
   import Gallery from '../components/home/Gallery.svelte';
+  import GrowingSowings from '../components/home/GrowingSowings.svelte';
   import GardenHeader from '../components/home/GardenHeader.svelte';
   import GardenPlan from '../components/home/GardenPlan.svelte';
   import { listAssignments, listBeds } from '$lib/api/beds.js';
@@ -266,9 +267,8 @@
                     {card.name}
                   </h3>
                   <p>{card.bedName}</p>
-                  {#if card.days}<p>{card.days}</p>{/if}
+                  <GrowingSowings sowings={card.sowings} />
                   <p>{card.harvest}</p>
-                  {#if card.maturity}<p>{card.maturity}</p>{/if}
                 </article>
               {/each}
             </div>

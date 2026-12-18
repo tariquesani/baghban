@@ -41,9 +41,8 @@ import { actionLabel, entryDetail } from './entryForm.js';
  *   name: string,
  *   emoji: string,
  *   icon: string,
- *   days: string,
  *   harvest: string,
- *   maturity: string,
+ *   sowings: { id: string, label: string }[],
  * }} GrowingCard
  */
 
@@ -179,29 +178,42 @@ function samePlanting(entry, assignment) {
 }
 
 /**
- * Latest done sowing for this planting. Empty when none has been recorded.
+ * Done sowings for this planting, oldest first. A later sowing while the
+ * planting is still active is another wave of the same crop.
  * @param {Assignment} assignment
  * @param {HomeEntry[]} entries
  */
-function sowingDate(assignment, entries) {
-  const sowings = entries.filter(
-    (entry) =>
-      entry.kind === 'sowing' &&
-      entry.status === 'done' &&
-      entry.date >= assignment.createdOn &&
-      samePlanting(entry, assignment),
-  );
-  sowings.sort((left, right) => left.date.localeCompare(right.date) || left.id.localeCompare(right.id));
-  return sowings.length ? sowings[sowings.length - 1].date : '';
+function plantingSowings(assignment, entries) {
+  return entries
+    .filter(
+      (entry) =>
+        entry.kind === 'sowing' &&
+        entry.status === 'done' &&
+        entry.date >= assignment.createdOn &&
+        samePlanting(entry, assignment),
+    )
+    .sort((left, right) => left.date.localeCompare(right.date) || left.id.localeCompare(right.id));
 }
 
 /**
- * @param {number} days
+ * One sowing line. With days to maturity, the count is days left until harvest.
+ * Without it, the count is how long the sowing has been in the ground.
+ * @param {string} date
+ * @param {string} today
+ * @param {number | null} daysToMaturity
  */
-function ageLabel(days) {
-  if (days <= 0) return 'Sown today';
-  if (days === 1) return '1 day';
-  return `${days} days`;
+export function sowingLine(date, today, daysToMaturity) {
+  const when = formatDay(date);
+  const age = Math.max(daysBetween(date, today), 0);
+  if (typeof daysToMaturity === 'number') {
+    const left = daysToMaturity - age;
+    if (left <= 0) return `${when} · ready`;
+    if (left === 1) return `${when} · 1 day to harvest`;
+    return `${when} · ${left} days to harvest`;
+  }
+  if (age <= 0) return `${when} · Sown today`;
+  if (age === 1) return `${when} · 1 day`;
+  return `${when} · ${age} days`;
 }
 
 /**
@@ -234,8 +246,6 @@ function harvestLabel(harvests) {
 export function growingCards(assignments, entries, today) {
   const yearStart = `${today.slice(0, 4)}-01-01`;
   return assignments.map((assignment) => {
-    const sown = sowingDate(assignment, entries);
-    const age = sown ? daysBetween(sown, today) : 0;
     const harvests = entries.filter(
       (entry) =>
         entry.kind === 'harvest' &&
@@ -244,10 +254,10 @@ export function growingCards(assignments, entries, today) {
         entry.date <= today &&
         samePlanting(entry, assignment),
     );
-    const maturity =
-      sown && typeof assignment.daysToMaturity === 'number'
-        ? `Day ${Math.max(age, 0)} of ${assignment.daysToMaturity}`
-        : '';
+    const sowings = plantingSowings(assignment, entries).map((entry) => ({
+      id: entry.id,
+      label: sowingLine(entry.date, today, assignment.daysToMaturity),
+    }));
     return {
       id: assignment.id,
       bedId: assignment.bedId,
@@ -256,9 +266,8 @@ export function growingCards(assignments, entries, today) {
       name: assignment.name,
       emoji: assignment.emoji,
       icon: typeof assignment.icon === 'string' ? assignment.icon : '',
-      days: sown ? ageLabel(age) : '',
       harvest: harvestLabel(harvests),
-      maturity,
+      sowings,
     };
   });
 }

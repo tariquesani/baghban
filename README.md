@@ -4,7 +4,7 @@ Baghban is a personal garden management system  for a vegetable garden. It keeps
 
 ## What you can do
 
-- **Home** — garden name and place, current weather, wind, sunrise, sunset, and moon, plus crops currently growing, today's plans, the next 14 days, this season's harvest, and a photo gallery.
+- **Home** — garden name and place, current weather, wind, sunrise, sunset, and moon, plus crops currently growing (each sowing of a crop sown again in the same place, with days left until harvest), today's plans, the next 14 days, this season's harvest, and a photo gallery.
 - **Planner** — draw beds, pots, planters, and obstacles on a scaled plot, and assign crops to beds.
 - **Calendar** — record sowing, care, pest control, harvest, uproot, and diary entries, with optional photos and recurring care rules.
 - **Crops** — a catalogue of vegetables, herbs, flowers, and fruit, with spacing, sun, water, and companion notes.
@@ -15,7 +15,6 @@ Weather comes from [Yr](https://developer.yr.no/), through the Norwegian Meteoro
 
 ## Coming Soon
 
-- **Succession sowing** — repeated sowings for crops picked over several weeks, such as coriander, radish, and beans.
 - **Crop rotation** — the plant family that grew in each bed, with a warning when the same family returns too soon.
 - **Sun and shade** — full sun, partial shade, and shade marked on the plan.
 - **Season plans** — a saved layout for each growing season, kept alongside the one before it.
