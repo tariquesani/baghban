@@ -208,12 +208,10 @@ export function sowingLine(date, today, daysToMaturity) {
   if (typeof daysToMaturity === 'number') {
     const left = daysToMaturity - age;
     if (left <= 0) return `${when} · ready`;
-    if (left === 1) return `${when} · 1 day to harvest`;
-    return `${when} · ${left} days to harvest`;
+    return `${when} · in ${left}d`;
   }
-  if (age <= 0) return `${when} · Sown today`;
-  if (age === 1) return `${when} · 1 day`;
-  return `${when} · ${age} days`;
+  if (age <= 0) return `${when} · today`;
+  return `${when} · ${age}d`;
 }
 
 /**
