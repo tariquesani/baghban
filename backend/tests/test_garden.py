@@ -153,7 +153,7 @@ def test_garden_settings_round_trip(tmp_path, monkeypatch):
 def test_crops_follow_existing_beds(tmp_path, monkeypatch):
     monkeypatch.setenv("BAGHBAN_DB", str(tmp_path / "baghban.db"))
     tomato = "🍅 Tomatoes"
-    basil = "🌿 Basil"
+    basil = "🌿 Thai Basil"
     body = {
         "garden": {
             "width": 20,
@@ -227,7 +227,7 @@ def test_crops_follow_existing_beds(tmp_path, monkeypatch):
         ORDER BY beds_crops.id
         """
     ).fetchall()
-    assert [row[0] for row in rows] == ["Tomatoes", "Basil", "Tomatoes"]
+    assert [row[0] for row in rows] == ["Tomatoes", "Thai Basil", "Tomatoes"]
     assert all(row[1] for row in rows)
     connection.close()
 
@@ -468,7 +468,7 @@ def test_uproot_plants_keeps_the_layout(tmp_path, monkeypatch):
         assert created.status_code == 200
         bed_id = created.json()["id"]
         tomato = "🍅 Tomatoes"
-        basil = "🌿 Basil"
+        basil = "🌿 Thai Basil"
         assert client.put(f"/api/beds/{bed_id}/crops", json={"name": tomato}).status_code == 200
         assert client.put(f"/api/beds/{bed_id}/crops", json={"name": basil}).status_code == 200
         loaded = client.get("/api/garden").json()

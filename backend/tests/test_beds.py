@@ -11,7 +11,7 @@ TRIANGLE = [
 ]
 PIVOT = {"x": 1, "y": 1}
 TOMATO = "🍅 Tomatoes"
-BASIL = "🌿 Basil"
+BASIL = "🌿 Thai Basil"
 
 
 def herbs():
@@ -263,13 +263,13 @@ def test_rows_save_one_at_a_time(tmp_path, monkeypatch):
         ).status_code == 404
 
         mint = next(
-            crop["id"] for crop in client.get("/api/crops").json() if crop["name"] == "Mint"
+            crop["id"] for crop in client.get("/api/crops").json() if crop["name"] == "Pudina"
         )
         saved = client.post("/api/calendar", json=diary(bed_id, mint))
         assert saved.status_code == 200
         assert isinstance(saved.json()["id"], int)
         assert saved.json()["bedId"] == bed_id
-        assert saved.json()["crop"] == "Mint"
+        assert saved.json()["crop"] == "Pudina"
         assert "bedName" not in client.get(f"/api/calendar/{saved.json()['id']}").json()
         assert client.get("/api/beds").json()[0]["name"] == "Mint"
 

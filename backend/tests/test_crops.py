@@ -46,17 +46,27 @@ def test_init_db_seeds_every_catalogue_plant(tmp_path, monkeypatch):
             assert crop["notes"] == plant["notes"]
             assert crop["companions"] == sorted(ids[item] for item in plant["companions"])
             assert crop["avoid"] == sorted(ids[item] for item in plant["avoid"])
-            assert crop["aliases"] == []
-            assert crop["careRecipes"] == []
-            assert crop["sowingDepthMm"] is None
-            assert crop["daysToMaturity"] is None
+            assert crop["aliases"] == sorted(plant["aliases"], key=str.casefold)
+            assert crop["sowingDepthMm"] == plant["sowingDepthMm"]
+            assert crop["daysToMaturity"] == plant["daysToMaturity"]
             assert crop["archived"] is False
+            assert crop["icon"] == ""
+            recipes = [
+                {key: value for key, value in recipe.items() if key != "id"}
+                for recipe in crop["careRecipes"]
+            ]
+            assert recipes == plant["careRecipes"]
         assert saved["Tomatoes"]["name"] == "Tomatoes"
-        assert "Cilantro" in saved
-        assert "Mint" in saved
+        assert "Coriander" in saved
+        assert "Pudina" in saved
+        assert "Okra (Bhindi)" in saved
+        assert "Mooli (White Radish)" in saved
         assert "Vegetable" in saved
         assert "Herb" in saved
         assert "Bhindi" not in saved
+        assert "Cilantro" not in saved
+        assert "Mint" not in saved
+        assert "Corriandar" not in saved
 
 
 def test_second_init_leaves_a_renamed_crop(tmp_path, monkeypatch):
@@ -80,19 +90,16 @@ def test_second_init_leaves_a_renamed_crop(tmp_path, monkeypatch):
 def test_alias_search_and_companion_round_trip(tmp_path, monkeypatch):
     fresh(monkeypatch, tmp_path)
     with TestClient(app) as client:
-        cilantro = crop_named(client, "Cilantro")
-        cilantro["aliases"] = ["Dhaniya"]
-        saved = client.put(f"/api/crops/{cilantro['id']}", json=cilantro)
-        assert saved.status_code == 200
+        coriander = crop_named(client, "Coriander")
         found = client.get("/api/crops", params={"q": "dhaniya"}).json()
-        assert [crop["id"] for crop in found] == [cilantro["id"]]
+        assert [crop["id"] for crop in found] == [coriander["id"]]
         herbs = client.get("/api/crops", params={"category": "Herbs"}).json()
         assert herbs
         assert all(crop["category"] == "Herbs" for crop in herbs)
-        assert any(crop["id"] == cilantro["id"] for crop in herbs)
+        assert any(crop["id"] == coriander["id"] for crop in herbs)
 
         tomatoes = crop_named(client, "Tomatoes")
-        basil = crop_named(client, "Basil")
+        basil = crop_named(client, "Thai Basil")
         chives = crop_named(client, "Chives")
         tomatoes["companions"] = [basil["id"], chives["id"]]
         saved = client.put(f"/api/crops/{tomatoes['id']}", json=tomatoes)
@@ -104,7 +111,7 @@ def test_alias_search_and_companion_round_trip(tmp_path, monkeypatch):
 def test_archive_hides_and_restore_returns(tmp_path, monkeypatch):
     fresh(monkeypatch, tmp_path)
     with TestClient(app) as client:
-        mint = crop_named(client, "Mint")
+        mint = crop_named(client, "Pudina")
         removed = client.delete(f"/api/crops/{mint['id']}")
         assert removed.status_code == 204
         listed = client.get("/api/crops").json()
@@ -124,7 +131,7 @@ def test_put_rejects_bad_crops(tmp_path, monkeypatch):
     fresh(monkeypatch, tmp_path)
     with TestClient(app) as client:
         tomatoes = crop_named(client, "Tomatoes")
-        basil = crop_named(client, "Basil")
+        basil = crop_named(client, "Thai Basil")
 
         mismatch = client.put(
             f"/api/crops/{tomatoes['id']}",
@@ -170,7 +177,7 @@ def test_put_rejects_bad_crops(tmp_path, monkeypatch):
 
         same_name = client.put(
             f"/api/crops/{basil['id']}",
-            json={**basil, "aliases": ["Basil"]},
+            json={**basil, "aliases": ["Thai Basil"]},
         )
         assert same_name.status_code == 400
 
@@ -188,38 +195,38 @@ def test_put_rejects_bad_crops(tmp_path, monkeypatch):
 
         chosen = client.post(
             "/api/crops",
-            json={"id": 4, "name": "Bhindi", "category": "Vegetables"},
+            json={"id": 4, "name": "Fenugreek", "category": "Vegetables"},
         )
         assert chosen.status_code == 400
 
         absent = client.put(
             "/api/crops/999999",
-            json={"id": 999999, "name": "Bhindi", "category": "Vegetables"},
+            json={"id": 999999, "name": "Fenugreek", "category": "Vegetables"},
         )
         assert absent.status_code == 404
 
         created = client.post(
             "/api/crops",
-            json={"name": "Bhindi", "category": "Vegetables"},
+            json={"name": "Fenugreek", "category": "Vegetables"},
         )
         assert created.status_code == 200
         body = created.json()
         assert isinstance(body["id"], int)
-        assert body["name"] == "Bhindi"
+        assert body["name"] == "Fenugreek"
         assert body["sqft"] is None
         assert body["aliases"] == []
         assert body["companions"] == []
         assert body["avoid"] == []
         assert body["careRecipes"] == []
-        assert crop_named(client, "Bhindi")["id"] == body["id"]
+        assert crop_named(client, "Fenugreek")["id"] == body["id"]
 
         renamed = client.put(
             f"/api/crops/{body['id']}",
-            json={**body, "name": "Okra"},
+            json={**body, "name": "Methi"},
         )
         assert renamed.status_code == 200
         assert renamed.json()["id"] == body["id"]
-        assert renamed.json()["name"] == "Okra"
+        assert renamed.json()["name"] == "Methi"
 
 
 def test_care_recipes_round_trip_on_a_crop(tmp_path, monkeypatch):

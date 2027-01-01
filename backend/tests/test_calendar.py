@@ -159,13 +159,13 @@ def test_creates_each_kind_through_one_url(tmp_path, monkeypatch):
         assert client.get("/api/calendar").json() == []
         assert client.get("/api/calendar/missing").status_code == 404
         bed_id = add_bed(client)
-        cilantro = crop_id(client, "Cilantro")
+        cilantro = crop_id(client, "Coriander")
         tomatoes = crop_id(client, "Tomatoes")
 
         saved_sowing = client.post("/api/calendar", json=sowing(bed_id, cilantro))
         assert saved_sowing.status_code == 200
         sowing_id = saved_sowing.json()["id"]
-        assert saved_sowing.json() == expected_entry(sowing(bed_id, cilantro), "Cilantro", sowing_id)
+        assert saved_sowing.json() == expected_entry(sowing(bed_id, cilantro), "Coriander", sowing_id)
         assert "action" not in saved_sowing.json()
         assert "weightGrams" not in saved_sowing.json()
 
@@ -233,7 +233,7 @@ def test_filters_and_replaces_without_changing_kind(tmp_path, monkeypatch):
 
     with TestClient(app) as client:
         bed_id = add_bed(client)
-        cilantro = crop_id(client, "Cilantro")
+        cilantro = crop_id(client, "Coriander")
         tomatoes = crop_id(client, "Tomatoes")
         sown = client.post("/api/calendar", json=sowing(bed_id, cilantro)).json()
         watered = client.post("/api/calendar", json=watering(bed_id, tomatoes)).json()
@@ -243,7 +243,7 @@ def test_filters_and_replaces_without_changing_kind(tmp_path, monkeypatch):
             json=harvest(bed_id, tomatoes, date="2026-10-30", status="planned", weight=100),
         ).json()
 
-        sowings = client.get("/api/calendar?kind=sowing&status=planned&crop=Cilantro")
+        sowings = client.get("/api/calendar?kind=sowing&status=planned&crop=Coriander")
         assert [entry["id"] for entry in sowings.json()] == [sown["id"]]
         care = client.get(f"/api/calendar?kind=care&action=watering&bedId={bed_id}")
         assert [entry["id"] for entry in care.json()] == [watered["id"]]
@@ -264,7 +264,7 @@ def test_filters_and_replaces_without_changing_kind(tmp_path, monkeypatch):
         chosen["id"] = 4
         assert client.post("/api/calendar", json=chosen).status_code == 400
         text_crop = sowing(bed_id, cilantro)
-        text_crop["crop"] = "Cilantro"
+        text_crop["crop"] = "Coriander"
         del text_crop["cropId"]
         rejected_crop = client.post("/api/calendar", json=text_crop)
         assert rejected_crop.status_code == 400
@@ -361,7 +361,7 @@ def test_totals_skip_planned_harvests_and_sum_care(tmp_path, monkeypatch):
         }
         assert client.get("/api/calendar/totals/care").status_code == 400
         bed_id = add_bed(client)
-        cilantro = crop_id(client, "Cilantro")
+        cilantro = crop_id(client, "Coriander")
         tomatoes = crop_id(client, "Tomatoes")
 
         client.post("/api/calendar", json=harvest(bed_id, tomatoes))
@@ -391,7 +391,7 @@ def test_totals_skip_planned_harvests_and_sum_care(tmp_path, monkeypatch):
         assert bed.json()["weightGrams"] == 840
         crops = client.get("/api/calendar/totals/harvest?from=2026-09-23&to=2026-10-23").json()
         assert crops == [
-            {"crop": "Cilantro", "weightGrams": 120},
+            {"crop": "Coriander", "weightGrams": 120},
             {"crop": "Tomatoes", "weightGrams": 840},
         ]
 
@@ -465,7 +465,7 @@ def test_done_sowing_occupies_an_empty_bed(tmp_path, monkeypatch):
 
     with TestClient(app) as client:
         bed_id = add_bed(client)
-        cilantro = crop_id(client, "Cilantro")
+        cilantro = crop_id(client, "Coriander")
         tomatoes = crop_id(client, "Tomatoes")
         planned = sowing(bed_id, cilantro)
         assert client.post("/api/calendar", json=planned).status_code == 200

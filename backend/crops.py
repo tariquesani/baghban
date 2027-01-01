@@ -1,7 +1,8 @@
 """Crop catalogue.
 
-The planner file is the seed. init_db reads it once, when the crop table
-is empty, and copies every plant. Later saves stay as the gardener left them.
+shared/crops.json is the seed. init_db reads it once, when the crop table
+is empty, and copies every plant, alias, companion link, and care recipe.
+Later saves stay as the gardener left them. Icons stay empty on a new garden.
 Ids are integers assigned on insert. A text id is rewritten at startup.
 """
 
@@ -47,22 +48,11 @@ PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
 def catalog_file() -> Path:
-    return (
-        Path(__file__).resolve().parent.parent
-        / "frontend"
-        / "src"
-        / "lib"
-        / "planner"
-        / "js"
-        / "catalog.js"
-    )
+    return Path(__file__).resolve().parent.parent / "shared" / "crops.json"
 
 
 def read_catalog() -> list:
-    text = catalog_file().read_text(encoding="utf-8")
-    start = text.index("[")
-    end = text.rindex("]") + 1
-    plants = json.loads(text[start:end])
+    plants = json.loads(catalog_file().read_text(encoding="utf-8"))
     if not isinstance(plants, list) or not plants:
         raise RuntimeError("Plant catalogue is empty")
     return plants
@@ -220,25 +210,51 @@ def drop_crop_label_checks(connection) -> None:
     )
 
 
+def seed_recipe(recipe: dict, index: int) -> dict:
+    if not isinstance(recipe, dict):
+        raise RuntimeError("Catalogue care recipe must be an object")
+    weekdays = recipe.get("weekdays") or []
+    if not isinstance(weekdays, list):
+        raise RuntimeError("Catalogue care recipe weekdays must be a list")
+    ends = recipe.get("endsOffsetDays")
+    return {
+        "sort": recipe.get("sort", index),
+        "label": recipe.get("label") or "",
+        "action": recipe["action"],
+        "product": recipe.get("product") or "",
+        "amount": recipe.get("amount"),
+        "unit": recipe.get("unit") or "",
+        "note": recipe.get("note") or "",
+        "freq": recipe["freq"],
+        "interval": recipe.get("interval") or 1,
+        "weekdays": weekdays,
+        "offset_days": recipe.get("offsetDays") or 0,
+        "ends_offset_days": ends,
+        "active": 1 if recipe.get("active", True) else 0,
+    }
+
+
 def seed_crops(connection) -> None:
-    """Copy the planner catalogue when no crops have been stored yet."""
+    """Copy the shared catalogue when no crops have been stored yet."""
     count = connection.execute("SELECT COUNT(*) FROM crop").fetchone()[0]
     if count:
         return
     plants = read_catalog()
     prepared = []
     ids = {}
+    labels = {}
     for plant in plants:
         name = display_name(plant)
-        if plant["name"] in ids:
+        folded = name.casefold()
+        if folded in labels:
             raise RuntimeError(f"Could not seed a crop id for {name}")
         cursor = connection.execute(
             """
             INSERT INTO crop (
-                name, category, emoji, sqft, spacing, depth_in,
-                sun, water, trellis, notes
+                name, category, emoji, sqft, spacing, depth_in, sowing_depth_mm,
+                days_to_maturity, sun, water, trellis, notes, archived
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
             """,
             (
                 name,
@@ -247,16 +263,28 @@ def seed_crops(connection) -> None:
                 plant.get("sqft"),
                 plant.get("spacing"),
                 plant.get("depthIn"),
+                plant.get("sowingDepthMm"),
+                plant.get("daysToMaturity"),
                 plant.get("sun") or "",
                 plant.get("water") or "",
                 1 if plant.get("trellis") else 0,
                 plant.get("notes") or "",
             ),
         )
-        ids[plant["name"]] = cursor.lastrowid
-        prepared.append((name, plant))
-    for name, plant in prepared:
-        crop_id = ids[plant["name"]]
+        crop_id = cursor.lastrowid
+        ids[name] = crop_id
+        labels[folded] = name
+        for alias in plant.get("aliases") or []:
+            alias_folded = alias.casefold()
+            if alias_folded in labels:
+                raise RuntimeError(f"{name} alias {alias} is already used")
+            labels[alias_folded] = name
+            connection.execute(
+                "INSERT INTO crop_alias (crop_id, alias) VALUES (?, ?)",
+                (crop_id, alias),
+            )
+        prepared.append((name, plant, crop_id))
+    for name, plant, crop_id in prepared:
         for relation, key in (("companion", "companions"), ("avoid", "avoid")):
             for other_name in plant.get(key) or []:
                 other_id = ids.get(other_name)
@@ -269,6 +297,12 @@ def seed_crops(connection) -> None:
                     """,
                     (crop_id, other_id, relation),
                 )
+        recipes = [
+            seed_recipe(recipe, index)
+            for index, recipe in enumerate(plant.get("careRecipes") or [])
+        ]
+        if recipes:
+            replace_care_recipes(connection, crop_id, recipes)
 
 
 def connect():

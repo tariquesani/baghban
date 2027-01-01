@@ -130,7 +130,7 @@ pip install -r requirements.txt
 uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-The database is created on first run at `backend/data/baghban.db`. Photos are stored beside it in `backend/data/photos/`. Both are local and are not part of the repository. Set `BAGHBAN_DB` to use a different database file.
+The database is created on first run at `backend/data/baghban.db`. That first start also seeds the crop catalogue, including aliases and care recipes. Photos are stored beside it in `backend/data/photos/`. Both are local and are not part of the repository. Set `BAGHBAN_DB` to use a different database file.
 
 ### Authentication
 

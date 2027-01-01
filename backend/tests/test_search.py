@@ -28,7 +28,7 @@ def test_search_finds_seeded_crops(tmp_path, monkeypatch):
 def test_search_updates_when_crop_renamed(tmp_path, monkeypatch):
     fresh(monkeypatch, tmp_path)
     with TestClient(app) as client:
-        crop = crop_named(client, "Basil")
+        crop = crop_named(client, "Thai Basil")
         crop["name"] = "Sweet Basil"
         assert client.put(f"/api/crops/{crop['id']}", json=crop).status_code == 200
         found = client.get("/api/search", params={"q": "sweet"}).json()["results"]
@@ -42,7 +42,7 @@ def test_search_updates_when_crop_renamed(tmp_path, monkeypatch):
 def test_search_marks_archived_crops(tmp_path, monkeypatch):
     fresh(monkeypatch, tmp_path)
     with TestClient(app) as client:
-        crop = crop_named(client, "Mint")
+        crop = crop_named(client, "Pudina")
         assert client.delete(f"/api/crops/{crop['id']}").status_code == 204
         found = client.get("/api/search", params={"q": "mint"}).json()["results"]
         hit = next(item for item in found if item["entity"] == "crop")
@@ -76,12 +76,10 @@ def test_search_indexes_inventory_and_alias(tmp_path, monkeypatch):
             for hit in found
         )
 
-        cilantro = crop_named(client, "Cilantro")
-        cilantro["aliases"] = ["Dhaniya"]
-        assert client.put(f"/api/crops/{cilantro['id']}", json=cilantro).status_code == 200
+        coriander = crop_named(client, "Coriander")
         alias_hits = client.get("/api/search", params={"q": "dhaniya"}).json()["results"]
         assert any(
-            hit["entity"] == "crop" and hit["id"] == str(cilantro["id"])
+            hit["entity"] == "crop" and hit["id"] == str(coriander["id"])
             for hit in alias_hits
         )
 
