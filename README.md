@@ -13,6 +13,55 @@ Baghban is a personal garden management system  for a vegetable garden. It keeps
 
 Weather comes from [Yr](https://developer.yr.no/), through the Norwegian Meteorological Institute's location forecast. No API key is required. Sunrise, sunset, and the moon are calculated on the server. The home-page map is a static [OpenStreetMap](https://www.openstreetmap.org/) thumbnail of the saved coordinates.
 
+## Deploy with Docker
+
+The public image syncs `master` from GitHub on each start and serves the site on port 6060. No registry login or git token is required.
+
+### 1. Install Docker
+
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it.
+
+### 2. Download the setup file
+
+1. Create a new folder on your Desktop called **baghban**.
+2. **[Click here to download the setup file](https://raw.githubusercontent.com/tariquesani/baghban/master/docker/docker-compose.yml)** (if it opens as text in your browser, right-click the page and choose **Save As...**).
+3. Save the file inside your **baghban** folder (make sure it is named `docker-compose.yml` and not `docker-compose.yml.txt`).
+
+### 3. Start the app
+
+Open your terminal inside the **baghban** folder and run:
+
+```bash
+docker compose up -d
+```
+
+The first start clones the app, installs packages, and builds the site, so it can take several minutes.
+
+### 4. Open Baghban
+
+Open [http://127.0.0.1:6060](http://127.0.0.1:6060) and sign in with **`admin` / `admin`**. Change the password in **Settings → Account**.
+
+The garden is stored in the `baghban-data` folder next to `docker-compose.yml`. CasaOS users should follow [docker/README.md](docker/README.md).
+
+## Screenshots
+
+**Home** — weather, map, crops in the ground, and the day's tasks.
+
+![Home dashboard with weather, map, growing crops, overdue care, and today's tasks](docs/screenshots/home.png)
+
+**Planner** — beds, pots, and planters on the scaled plot.
+
+![Planner canvas with beds and planters drawn on the plot photo](docs/screenshots/planner.png)
+
+**Calendar** — sowings, care, pests, and harvests across the year.
+
+![Calendar grid for December 2026 with care and harvest marks](docs/screenshots/calendar.png)
+
+**Crops** — catalogue details for spacing, sun, water, and companions.
+
+![Crops catalogue with Capsicum selected](docs/screenshots/crops.png)
+
+
 ## Coming Soon
 
 - **Crop rotation** — the plant family that grew in each bed, with a warning when the same family returns too soon.
@@ -27,8 +76,9 @@ There is no in-app export yet. Back up the whole data folder with any tool you l
 
 | Setup | Path to back up |
 |-------|-----------------|
-| Local run | `backend/data/` |
-| Docker / CasaOS | `/DATA/AppData/baghban/backend/data/` (under the app bind mount) |
+| Local development | `backend/data/` |
+| Docker Compose | `baghban-data/backend/data/` next to `docker-compose.yml` |
+| CasaOS | `/DATA/AppData/baghban/backend/data/` |
 
 If you set `BAGHBAN_DB`, back up that database file and the `photos/` directory beside it.
 
@@ -45,11 +95,17 @@ The app is English only. One database holds one garden.
 
 ## Requirements
 
+To deploy with Docker:
+
+- Docker
+
+To develop locally:
+
 - Python 3.10 or newer
 - Node.js 20.19 or newer (or Node.js 22.12+)
 - npm
 
-## Run locally
+## Local development
 
 Start the API and the frontend in two terminals. The Vite dev server proxies `/api` to the API.
 
@@ -125,10 +181,6 @@ npm run preview
 
 The preview server still expects the API on port 8000. After `npm run build`, the API also serves `frontend/dist` on its own port, so opening that address loads the app.
 
-## Docker / CasaOS
-
-The home-server container syncs `master` from GitHub on each start and serves the site on port 6060. See [docker/README.md](docker/README.md).
-
 ## Tests
 
 API tests, from `backend` with the virtual environment active:
@@ -148,6 +200,7 @@ node --test src/lib/domain
 ```
 backend/    FastAPI app, SQLite schema, and API tests
 frontend/   Svelte app (planner canvas, pages, and domain tests)
+docker/     Public Compose file, CasaOS Compose file, and runtime image
 ```
 
 Save a location on Setup before Home can show weather, sunrise, and the map. With no coordinates, the clock, timezone, and moon still appear.
