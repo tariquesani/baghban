@@ -13,9 +13,7 @@ Baghban is a personal garden management system  for a vegetable garden. It keeps
 
 Weather comes from [Yr](https://developer.yr.no/), through the Norwegian Meteorological Institute's location forecast. No API key is required. Sunrise, sunset, and the moon are calculated on the server. The home-page map is a static [OpenStreetMap](https://www.openstreetmap.org/) thumbnail of the saved coordinates.
 
-## Deploy with Docker
-
-The public image syncs `master` from GitHub on each start and serves the site on port 6060. No registry login or git token is required.
+## Install with Docker
 
 ### 1. Install Docker
 
@@ -39,7 +37,7 @@ The first start clones the app, installs packages, and builds the site, so it ca
 
 ### 4. Open Baghban
 
-Open [http://127.0.0.1:6060](http://127.0.0.1:6060) and sign in with **`admin` / `admin`**. Change the password in **Settings → Account**.
+Open [http://127.0.0.1:6060](http://127.0.0.1:6060) in your browser and sign in with **`admin` / `admin`**. Change the password in **Settings → Account**.
 
 The garden is stored in the `baghban-data` folder next to `docker-compose.yml`. CasaOS users should follow [docker/README.md](docker/README.md).
 
@@ -60,7 +58,6 @@ The garden is stored in the `baghban-data` folder next to `docker-compose.yml`. 
 **Crops** — catalogue details for spacing, sun, water, and companions.
 
 ![Crops catalogue with Capsicum selected](docs/screenshots/crops.png)
-
 
 ## Coming Soon
 
