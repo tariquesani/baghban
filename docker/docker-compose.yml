@@ -1,23 +1,18 @@
-# CasaOS Custom App — Baghban (GHCR image)
+# Public Docker deploy — Baghban (GHCR image)
 #
-# Web UI: http://<host-ip>:6060
+# Web UI: http://127.0.0.1:6060
+# From this directory: docker compose up -d
 #
-# Set BAGHBAN_GIT_TOKEN in the CasaOS app UI when the source repo is private
-# (GitHub PAT with repo read access). Do not put the token in this file.
-# Auth defaults to admin/admin with secrets auto-written under the data volume.
-# Optional overrides in the CasaOS UI: BAGHBAN_USERNAME, BAGHBAN_PASSWORD,
-# BAGHBAN_API_TOKEN, BAGHBAN_SESSION_SECRET.
-# Image tag is :master; app code syncs from the master branch on each start.
+# Garden data lives in ./baghban-data next to this file.
+# Auth defaults to admin/admin. Change it in Settings → Account.
+# Image and source repo are public; no registry login or git token is required.
 
 services:
   baghban:
     image: ghcr.io/tariquesani/baghban:master
-    container_name: baghban-main
+    container_name: baghban
     restart: unless-stopped
     ports:
       - "6060:6060"
-    environment:
-      BAGHBAN_GIT_REPO: https://github.com/tariquesani/baghban.git
-      BAGHBAN_GIT_REF: master
     volumes:
-      - /DATA/AppData/baghban:/app
+      - ./baghban-data:/app
